@@ -1,6 +1,6 @@
 # Orders API · Python & Pytest
 
-An independent QA engineering portfolio case study. This first milestone supplies a real, local FastAPI service backed by SQLite. The subsequent milestones add an independent Pytest automation suite, test coverage, CI, and published evidence.
+An independent QA engineering portfolio case study. A real, local FastAPI service backed by SQLite and an independent Pytest API suite using the API Client Pattern and executable BDD business scenarios. The suite sends actual HTTP requests to Uvicorn; it does not mock the API or inspect database internals.
 
 ## Run the API
 
@@ -45,11 +45,77 @@ The response includes the generated integer ID, submitted product and quantity, 
 - Only pending orders may be edited or deleted. Quantity is the only editable field in this milestone.
 - A missing order returns 404; illegal state operations return 409; invalid request input returns 422. Errors do not change stored orders.
 
+## Run the API tests
+
+With the virtual environment activated, install the test dependencies and run:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+python -m pytest -m smoke
+python -m pytest -m bdd
+python -m pytest -m contract
+python -m pytest --junitxml=reports/junit.xml
+```
+
+There is no need to start the API manually. Each test starts Uvicorn on a
+temporary loopback port, uses an independent SQLite database under Pytest's
+temporary directory, and shuts down the server afterwards. The persistence test
+explicitly stops and restarts the server with the same database. No production
+services, credentials, or external network access are required to run the tests
+after installing dependencies. Generated reports and databases are ignored by Git.
+
+### Framework design
+
+The application and test framework are intentionally independent:
+
+```text
+Gherkin feature / Pytest test
+        ↓
+Step definitions / fixtures
+        ↓
+Resource clients (OrdersClient, HealthClient)
+        ↓
+HTTPX transport → Uvicorn / FastAPI → SQLite
+```
+
+Resource clients encapsulate routes and HTTP verbs; they receive an injected
+HTTPX transport and return raw responses. They do not assert status codes or
+coerce payloads, so tests can intentionally send invalid data and inspect error
+responses. Assertions belong to the test and BDD step layers.
+
+The business lifecycle uses `pytest-bdd` and Gherkin Scenario Outlines;
+contract validation and persistence remain direct parametrized Pytest tests.
+This is an API equivalent of separating interactions from assertions in UI
+automation, not a Page Object Model. It is not claimed to be TDD: the application
+was implemented before this suite.
+
+### Test coverage
+
+| Marker | What it checks |
+| --- | --- |
+| `smoke` | Availability, CRUD, totals, and valid status lifecycles |
+| `contract` | JSON response shape, required fields, strict types, boundary values, extra fields, and 404/422 errors |
+| `business` | Allowed and forbidden status transitions, immutability, and 409 errors |
+| `bdd` | Executable Given/When/Then business scenarios (14 cases) |
+| `persistence` | Data survives a full server stop and restart |
+
+Markers may overlap. The suite contains 60 collected cases: 14 executable BDD
+cases and 46 direct Pytest cases, including parametrized positive and negative scenarios. This is behavioral test coverage, not a
+statement of code-coverage percentage. CI configuration is a separate milestone.
+
 ## Project layout
 
 - `app/main.py` — API routes, request/response models, order rules and SQLite persistence.
 - `requirements.txt` — pinned direct runtime dependencies.
+- `requirements-dev.txt` — pinned direct test dependencies.
+- `pytest.ini` — discovery and marker configuration.
+- `framework/clients/` — reusable transport and resource-specific API clients.
+- `tests/conftest.py` — isolated live HTTP server and reusable fixtures.
+- `tests/smoke/`, `tests/contract/`, `tests/persistence/` — direct Pytest tests.
+- `tests/features/` — Gherkin business requirements.
+- `tests/step_definitions/` — executable mapping from Gherkin steps to resource clients.
 
 ## Scope and limitations
 
-Local educational service with synthetic data only; no credentials, real customer data, payment processing, authentication, or production deployment. Do not expose the service publicly. The health endpoint confirms process availability, not complete database readiness. Direct dependencies are pinned; a transitive lockfile and test dependencies are deferred. The Pytest framework, comprehensive automation, GitHub Actions and portfolio integration are not delivered in this milestone.
+Local educational service with synthetic data only; no credentials, real customer data, payment processing, authentication, or production deployment. Do not expose the service publicly. The health endpoint confirms process availability, not complete database readiness. Direct dependencies are pinned; a transitive lockfile is deferred. Tests currently exercise the local API over loopback, not a remote deployment. Authentication, performance, security and concurrency testing, GitHub Actions, and portfolio integration are outside this milestone.
