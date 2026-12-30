@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Orders API local state and generated reports
+*.sqlite3
+*.sqlite3-*
+reports/
