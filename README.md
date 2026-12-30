@@ -102,7 +102,28 @@ was implemented before this suite.
 
 Markers may overlap. The suite contains 60 collected cases: 14 executable BDD
 cases and 46 direct Pytest cases, including parametrized positive and negative scenarios. This is behavioral test coverage, not a
-statement of code-coverage percentage. CI configuration is a separate milestone.
+statement of code-coverage percentage.
+
+## Continuous integration
+
+[![API Quality Checks](https://github.com/jdelarosavaldez/qa-api-pytest/actions/workflows/api-tests.yml/badge.svg?branch=main)](https://github.com/jdelarosavaldez/qa-api-pytest/actions/workflows/api-tests.yml)
+
+The GitHub Actions workflow runs the complete suite on every pull request targeting
+`main` and every push to `main`. After the workflow is on the default branch,
+it can also be started manually in Actions. It uses Ubuntu 24.04 and Python 3.12,
+caches pip downloads, and installs the pinned direct test/runtime dependencies.
+
+- A failed test or warning fails the job (no `continue-on-error`).
+- The workflow publishes a test-count table in the run's Summary and uploads
+  `reports/junit.xml` as a downloadable artifact, including on test failures.
+  If setup fails before tests start, there is no test report.
+- Artifacts expire after 30 days; the XML file is not committed.
+- The workflow uses read-only repository access and SHA-pinned official actions.
+- The API is started by the existing fixture on loopback; no deployed service,
+  credentials, or separate database service are required.
+
+CI is a test quality check, not a deployment or enforced merge protection.
+Repository branch-protection settings are independent.
 
 ## Project layout
 
@@ -110,6 +131,8 @@ statement of code-coverage percentage. CI configuration is a separate milestone.
 - `requirements.txt` — pinned direct runtime dependencies.
 - `requirements-dev.txt` — pinned direct test dependencies.
 - `pytest.ini` — discovery and marker configuration.
+- `.github/workflows/api-tests.yml` — automated CI test and report workflow.
+- `scripts/summarize_junit.py` — JUnit-to-Markdown test summary.
 - `framework/clients/` — reusable transport and resource-specific API clients.
 - `tests/conftest.py` — isolated live HTTP server and reusable fixtures.
 - `tests/smoke/`, `tests/contract/`, `tests/persistence/` — direct Pytest tests.
@@ -118,4 +141,4 @@ statement of code-coverage percentage. CI configuration is a separate milestone.
 
 ## Scope and limitations
 
-Local educational service with synthetic data only; no credentials, real customer data, payment processing, authentication, or production deployment. Do not expose the service publicly. The health endpoint confirms process availability, not complete database readiness. Direct dependencies are pinned; a transitive lockfile is deferred. Tests currently exercise the local API over loopback, not a remote deployment. Authentication, performance, security and concurrency testing, GitHub Actions, and portfolio integration are outside this milestone.
+Local educational service with synthetic data only; no credentials, real customer data, payment processing, authentication, or production deployment. Do not expose the service publicly. The health endpoint confirms process availability, not complete database readiness. Direct dependencies are pinned; a transitive lockfile is deferred. Tests currently exercise the local API over loopback, not a remote deployment. Authentication, performance, security and concurrency testing, deployment, and portfolio integration are outside this milestone.
