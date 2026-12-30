@@ -9,6 +9,8 @@ import pytest
 import uvicorn
 
 from app.main import create_app
+from framework.clients.health_client import HealthClient
+from framework.clients.orders_client import OrdersClient
 
 
 @contextmanager
@@ -67,12 +69,22 @@ def client(api_factory):
 
 
 @pytest.fixture
+def orders(client):
+    return OrdersClient(client)
+
+
+@pytest.fixture
+def health(client):
+    return HealthClient(client)
+
+
+@pytest.fixture
 def valid_order():
     return {"product": "Training bottle", "quantity": 2, "unit_price_cents": 1250}
 
 
 @pytest.fixture
-def order_id(client, valid_order):
-    response = client.post("/orders", json=valid_order)
+def order_id(orders, valid_order):
+    response = orders.create(valid_order)
     assert response.status_code == 201, response.text
     return response.json()["id"]
